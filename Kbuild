@@ -1,2 +1,2 @@
-obj-m=cdd.o
-cdd-y=src/main.o
+obj-m=acdd.o
+acdd-y=src/main.o

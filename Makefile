@@ -1,6 +1,6 @@
 PWD := $(shell pwd)
 KERNEL_DIR ?= /lib/modules/$(shell uname -r)/build
-MOD_NAME := cdd
+MOD_NAME := acdd
 
 build:
 	$(MAKE) -C $(KERNEL_DIR) M=$(PWD)
