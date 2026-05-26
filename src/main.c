@@ -18,6 +18,7 @@ MODULE_VERSION("0.0.1");
 
 static char msg[] = "test\n";
 #define DEVICE_NAME "acdd"
+#define BUF_SIZE	4096
 
 struct acdd_ctx {
 	dev_t dev;
@@ -25,20 +26,23 @@ struct acdd_ctx {
 	struct class * class;
 	struct device * device;
 	const struct file_operations fops;
-	ssize_t chars_done;
+	ssize_t chars_tx;
+	ssize_t chars_rx;
+	char buf[BUF_SIZE];
 };
 
 
 static int acdd_open(struct inode * inode, struct file * file);
 static int acdd_release(struct inode * inode, struct file * file);
 static ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t *offset);
+static ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, loff_t *offset);
 
 static struct acdd_ctx ctx = {
 	.fops = {
 		.owner = THIS_MODULE,
 		.open = acdd_open,
 		.read = acdd_read,
-		//.write = NULL,
+		.write = acdd_write,
 		//.unlocked_ioctl = NULL,
 		.release = acdd_release
 	}
@@ -47,7 +51,9 @@ static struct acdd_ctx ctx = {
 
 static int acdd_open(struct inode * inode, struct file * file) {
 	pr_debug("open( inode: %p file: %p )\n", inode, file);
-	ctx.chars_done = 0;
+	ctx.chars_tx = 0;
+	ctx.chars_rx = 0;
+	memset(ctx.buf, 0, BUF_SIZE);
 	return 0;
 }
 
@@ -61,7 +67,7 @@ static int acdd_release(struct inode * inode, struct file * file) {
 static ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t *offset) {
 	pr_debug("read( fp: %p buffer: %p length: %zu offset: %lld )\n", fp, buffer, length, *offset);
 	
-	if (ctx.chars_done != 0)
+	if (ctx.chars_tx != 0)
 		return 0;
 	size_t n = (length < sizeof(msg)) ? length : sizeof(msg);
 	
@@ -69,7 +75,23 @@ static ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, 
 		pr_warn("copy_to_user() failed\n");
 		return -EFAULT;
 	}
-	ctx.chars_done = n;
+	ctx.chars_tx = n;
+	*offset += n;
+	return n;
+}
+
+
+static ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, loff_t *offset) {
+	pr_debug("write( fp: %p buffer: %p length: %zu offset: %lld )\n", fp, buffer, length, *offset);
+	
+	size_t n = (length < sizeof(ctx.buf)) ? length : sizeof(ctx.buf);
+	
+	if (copy_from_user(ctx.buf, buffer, n) != 0) {
+		pr_warn("copy_from_user() failed\n");
+		return -EFAULT;
+	}
+	ctx.chars_rx = n;
+	*offset += n;
 	return n;
 }
 
