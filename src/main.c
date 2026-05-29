@@ -8,6 +8,7 @@
 #include <linux/device/class.h>
 #include <linux/device.h>
 #include <linux/uaccess.h>
+#include <linux/slab.h>
 
 
 MODULE_LICENSE("GPL");
@@ -16,9 +17,8 @@ MODULE_DESCRIPTION("OTUS course Linux kernel development: final work - character
 MODULE_VERSION("0.0.1");
 
 
-static char msg[] = "test\n";
 #define DEVICE_NAME "acdd"
-#define BUF_SIZE	4096
+#define BUF_SIZE	1024
 
 struct acdd_ctx {
 	dev_t dev;
@@ -26,9 +26,8 @@ struct acdd_ctx {
 	struct class * class;
 	struct device * device;
 	const struct file_operations fops;
-	ssize_t chars_tx;
-	ssize_t chars_rx;
-	char buf[BUF_SIZE];
+//	ssize_t chars_tx;
+//	ssize_t chars_rx;
 };
 
 
@@ -49,17 +48,30 @@ static struct acdd_ctx ctx = {
 };
 
 
+struct file_ctx {
+	ssize_t chars_tx;
+	ssize_t chars_rx;
+	char buffer[BUF_SIZE];
+};
+
 static int acdd_open(struct inode * inode, struct file * file) {
-	pr_debug("open( inode: %p file: %p )\n", inode, file);
-	ctx.chars_tx = 0;
-	ctx.chars_rx = 0;
-	memset(ctx.buf, 0, BUF_SIZE);
+	//pr_debug("open( inode: %p file: %p )\n", inode, file);
+
+	struct file_ctx * fctx = (struct file_ctx *)kmalloc(sizeof(struct file_ctx), GFP_KERNEL);
+	if (fctx == NULL) {
+		pr_warn("kmalloc(%lu) failed\n", sizeof(struct file_ctx));
+		return -ENOMEM;
+	}
+	memset(fctx , 0, sizeof(struct file_ctx));
+
+	file->private_data = fctx;
 	return 0;
 }
 
 
 static int acdd_release(struct inode * inode, struct file * file) {
-	pr_debug("release( inode: %p file: %p )\n", inode, file);
+	//pr_debug("release( inode: %p file: %p )\n", inode, file);
+	kfree(file->private_data);
 	return 0;
 }
 
@@ -67,16 +79,26 @@ static int acdd_release(struct inode * inode, struct file * file) {
 static ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t *offset) {
 	pr_debug("read( fp: %p buffer: %p length: %zu offset: %lld )\n", fp, buffer, length, *offset);
 	
-	if (ctx.chars_tx != 0)
-		return 0;
-	size_t n = (length < sizeof(msg)) ? length : sizeof(msg);
+	struct file_ctx * fctx = (struct file_ctx *)fp->private_data;
 	
-	if (copy_to_user(buffer, msg, n) != 0) {
+	if (fctx->chars_rx == 0)	// no data written - no data to read
+		return 0;
+	
+	ssize_t have_to_read = fctx->chars_rx - fctx->chars_tx;
+	if (have_to_read <= 0) {
+		fctx->chars_rx = 0;
+		fctx->chars_tx = 0;
+		return 0;
+	}
+	
+	size_t n = (length < have_to_read) ? length : have_to_read;
+	
+	if (copy_to_user(buffer, fctx->buffer + fctx->chars_tx, n) != 0) {
 		pr_warn("copy_to_user() failed\n");
 		return -EFAULT;
 	}
-	ctx.chars_tx = n;
-	*offset += n;
+	fctx->chars_tx += n;
+	//*offset += n;
 	return n;
 }
 
@@ -84,14 +106,16 @@ static ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, 
 static ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, loff_t *offset) {
 	pr_debug("write( fp: %p buffer: %p length: %zu offset: %lld )\n", fp, buffer, length, *offset);
 	
-	size_t n = (length < sizeof(ctx.buf)) ? length : sizeof(ctx.buf);
+	struct file_ctx * fctx = (struct file_ctx *)fp->private_data;
 	
-	if (copy_from_user(ctx.buf, buffer, n) != 0) {
+	size_t n = ((length + fctx->chars_rx) < BUF_SIZE) ? length : BUF_SIZE;
+	
+	if (copy_from_user(fctx->buffer + fctx->chars_rx, buffer, n) != 0) {
 		pr_warn("copy_from_user() failed\n");
 		return -EFAULT;
 	}
-	ctx.chars_rx = n;
-	*offset += n;
+	fctx->chars_rx += n;
+	//*offset += n;
 	return n;
 }
 
