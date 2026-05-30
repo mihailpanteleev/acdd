@@ -9,6 +9,7 @@
 #include <linux/device.h>
 #include <linux/uaccess.h>
 #include <linux/slab.h>
+#include <linux/mutex.h>
 
 
 MODULE_LICENSE("GPL");
@@ -26,8 +27,6 @@ struct acdd_ctx {
 	struct class * class;
 	struct device * device;
 	const struct file_operations fops;
-//	ssize_t chars_tx;
-//	ssize_t chars_rx;
 };
 
 
@@ -52,6 +51,7 @@ struct file_ctx {
 	ssize_t chars_tx;
 	ssize_t chars_rx;
 	char buffer[BUF_SIZE];
+	struct mutex mutex;
 };
 
 static int acdd_open(struct inode * inode, struct file * file) {
@@ -63,6 +63,7 @@ static int acdd_open(struct inode * inode, struct file * file) {
 		return -ENOMEM;
 	}
 	memset(fctx , 0, sizeof(struct file_ctx));
+	mutex_init(&fctx->mutex);
 
 	file->private_data = fctx;
 	return 0;
@@ -71,6 +72,7 @@ static int acdd_open(struct inode * inode, struct file * file) {
 
 static int acdd_release(struct inode * inode, struct file * file) {
 	//pr_debug("release( inode: %p file: %p )\n", inode, file);
+	
 	kfree(file->private_data);
 	return 0;
 }
@@ -91,6 +93,8 @@ static ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, 
 		return 0;
 	}
 	
+	mutex_lock(&fctx->mutex);
+
 	size_t n = (length < have_to_read) ? length : have_to_read;
 	
 	if (copy_to_user(buffer, fctx->buffer + fctx->chars_tx, n) != 0) {
@@ -98,6 +102,9 @@ static ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, 
 		return -EFAULT;
 	}
 	fctx->chars_tx += n;
+
+	mutex_unlock(&fctx->mutex);
+
 	//*offset += n;
 	return n;
 }
@@ -108,6 +115,8 @@ static ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t l
 	
 	struct file_ctx * fctx = (struct file_ctx *)fp->private_data;
 	
+	mutex_lock(&fctx->mutex);
+	
 	size_t n = ((length + fctx->chars_rx) < BUF_SIZE) ? length : BUF_SIZE;
 	
 	if (copy_from_user(fctx->buffer + fctx->chars_rx, buffer, n) != 0) {
@@ -115,6 +124,9 @@ static ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t l
 		return -EFAULT;
 	}
 	fctx->chars_rx += n;
+
+	mutex_unlock(&fctx->mutex);
+
 	//*offset += n;
 	return n;
 }
