@@ -1,4 +1,4 @@
-#define pr_fmt(fmt) KBUILD_MODNAME ": acdd: " fmt
+#define pr_fmt(fmt) KBUILD_MODNAME ": acd: " fmt
 #define DEBUG
 
 #include <linux/fs.h>
@@ -8,18 +8,6 @@
 
 
 #define BUF_SIZE	1024
-
-enum e_func{
-	FUNC_ECHO,
-	FUNC_TO_HEX,
-	FUNC_FROM_HEX,
-	FUNC_TO_BASE64,
-	FUNC_FROM_BASE64,
-	FUNC_TO_MD5,
-	FUNC_TO_SHA256,
-	FUNC_ENCRYPT_AES,
-	FUNC_DECRYPT_AES
-};
 
 
 struct file_ctx {
