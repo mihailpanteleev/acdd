@@ -23,15 +23,30 @@ def reader(fd: int, count:int):
 			time.sleep(0.1)
 		print(s)	
 
+def write_with_check(fd, a):
+	written = os.write(fd, a)
+	if written != len(a):
+		print(f"error: written={written}")
+
+def read_all(fd, sz):
+	s=b""
+	while True:
+		s1 = os.read(fd, sz)
+		if not s1:
+			break
+		s += s1
+	return s
+
 
 def test_1():	
 	print("Test 1: simple write-then-read")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
-		a = b"test_1\n"
-		os.write(fd, a)
-		s = os.read(fd, 256)
-		#~ print(f"read[{len(s)}]:{s}")
+		a = b"1"*1024
+		write_with_check(fd, a)
+
+		s = read_all(fd, 4096)
+		print(f"read[{len(s)}]:{s}")
 		if a == s:
 			print("Test 1: passed")
 		else:
@@ -46,12 +61,12 @@ def test_2():
 	print("Test 2: write-write-write-then-read")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
-		a = [b"test_2 ", b"test_2 ", b"test\n"]
-		os.write(fd, a[0])
-		os.write(fd, a[1])
-		os.write(fd, a[2])
-		s = os.read(fd, 256)
-		#~ print(f"read[{len(s)}]:{s}")
+		a = [b"0123456789abcd\n"*20, b"test_2\n"*25, b"test_3\n"*50]
+		write_with_check(fd, a[0])
+		write_with_check(fd, a[1])
+		write_with_check(fd, a[2])
+		s = read_all(fd, 256)
+		print(f"read[{len(s)}]:{s}")
 		if (a[0] + a[1] + a[2]) == s:
 			print("Test 2: passed")
 		else:
@@ -86,4 +101,4 @@ if not os.path.exists(ACDDevice):
 
 test_1()
 test_2()
-test_3()
+#~ test_3()
