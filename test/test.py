@@ -3,6 +3,7 @@ import os
 import datetime
 import time
 import threading
+import hashlib
 
 
 def writer(fd: int, count:int, thr_nr):
@@ -42,15 +43,27 @@ def test_1():
 	print("Test 1: simple write-then-read")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
-		a = b"1"*1024
+		
+		a = b"1"*128
 		write_with_check(fd, a)
 
-		s = read_all(fd, 4096)
+		s = read_all(fd, 256)
 		print(f"read[{len(s)}]:{s}")
 		if a == s:
 			print("Test 1: passed")
 		else:
 			print("Test 1: failed")
+
+		a = b"1"*128
+		write_with_check(fd, a)
+
+		s = read_all(fd, 64)
+		print(f"read[{len(s)}]:{s}")
+		if a == s:
+			print("Test 1: passed")
+		else:
+			print("Test 1: failed")
+
 	except FileNotFoundError as e:
 		print(e.strerror)
 	finally:
@@ -93,7 +106,55 @@ def test_3():
 		os.close(fd)
 
 
-#print("pid:", os.getpid())
+def test_4():	
+	print("Test 4: text-to-md5")
+	with open("/sys/module/acdd/parameters/func", "w") as func:
+		func.write("5")
+		func.flush()
+	with open("/sys/module/acdd/parameters/func", "r") as func:
+		func_txt = func.read()
+		if func_txt != "5 (to_md5)":
+			print(f"test_4 failed: {func_txt}")
+			return
+		
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
+		a = b"hello world"
+		write_with_check(fd, a)
+
+		s = read_all(fd, 4096)
+		print(f"read[{len(s)}]:{s.hex()}")
+		
+		a_md5 = hashlib.md5(a).digest()
+		print(f"calc[{len(a_md5)}]:{a_md5.hex()}")
+		
+		if a_md5 == s:
+			print("Test 4: passed")
+		else:
+			print("Test 4: failed")
+
+		a = b"the world is mine!"
+		write_with_check(fd, a)
+
+		s = read_all(fd, 256)
+		print(f"read[{len(s)}]:{s.hex()}")
+		
+		a_md5 = hashlib.md5(a).digest()
+		print(f"calc[{len(a_md5)}]:{a_md5.hex()}")
+		
+		if a_md5 == s:
+			print("Test 4: passed")
+		else:
+			print("Test 4: failed")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
+
+
+
+
 ACDDevice = "/dev/acdd"
 if not os.path.exists(ACDDevice):
 	print(ACDDevice, "not exist")
@@ -101,4 +162,5 @@ if not os.path.exists(ACDDevice):
 
 test_1()
 test_2()
-#~ test_3()
+test_3()
+test_4()
