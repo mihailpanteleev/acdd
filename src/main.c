@@ -43,7 +43,6 @@ static struct acdd_ctx ctx = {
 static int __init acdd_init(void) 
 {
 	pr_debug("%s\n", __FUNCTION__);
-	pr_debug("PID: %d\n", current->pid);
 
 	int res;
 	
@@ -96,7 +95,6 @@ module_init(acdd_init);
 static void __exit acdd_exit(void) 
 {
 	pr_debug("%s\n", __FUNCTION__);
-	pr_debug("PID: %d\n", current->pid);
 	device_destroy(ctx.class, ctx.dev);
 	class_destroy(ctx.class);
 	cdev_del(&ctx.cdev);
