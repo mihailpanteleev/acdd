@@ -3,6 +3,8 @@
 
 #include <linux/types.h>
 #include <linux/slab.h>
+#include <crypto/hash.h>
+#include <crypto/md5.h>
 
 #include "func.h"
 
@@ -23,7 +25,7 @@ static size_t get_buf_len(const  size_t in_len) {
 		case FUNC_FROM_BASE64:
 			return in_len / 4 * 3;
 		case FUNC_TO_MD5:
-			return 16;		// 16 - binary 32 - hex
+			return MD5_DIGEST_SIZE;		// 16 - binary 32 - hex
 		case FUNC_TO_SHA256:
 			return 32;		// 32 - binary 64 - hex
 		case FUNC_ENCRYPT_AES:
@@ -31,6 +33,20 @@ static size_t get_buf_len(const  size_t in_len) {
 		case FUNC_DECRYPT_AES:
 			return in_len;
 	}
+	return 0;
+}
+
+static int calc_md5(const void * in, const  size_t in_len, void * out) {
+	struct crypto_shash * alg = crypto_alloc_shash("md5", 0, 0);
+	struct shash_desc * desc = kmalloc(sizeof(struct shash_desc) + crypto_shash_descsize(alg), GFP_KERNEL);
+	desc->tfm = alg;
+	
+	crypto_shash_init(desc);
+	crypto_shash_update(desc, in, in_len);
+	crypto_shash_final(desc, out);
+	
+	crypto_free_shash(alg);
+	kfree(desc);
 	return 0;
 }
 
@@ -58,11 +74,13 @@ int convert(const void * in, const  size_t in_len, void ** out, size_t * out_len
 		case FUNC_ECHO:
 			memcpy(buf, in, in_len);
 			break;
+		case FUNC_TO_MD5:
+			res = calc_md5(in, in_len, buf);
+			break;
 		case FUNC_TO_HEX:
 		case FUNC_FROM_HEX:
 		case FUNC_TO_BASE64:
 		case FUNC_FROM_BASE64:
-		case FUNC_TO_MD5:
 		case FUNC_TO_SHA256:
 		case FUNC_ENCRYPT_AES:
 		case FUNC_DECRYPT_AES:
