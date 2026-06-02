@@ -63,7 +63,7 @@ ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t 
 		return -EFAULT;
 	
 	struct file_ctx * fctx = (struct file_ctx *)fp->private_data;
-	
+// todo debug read when buffer smaller than data
 	if (fctx->out) {
 		mutex_lock(&fctx->mutex);
 

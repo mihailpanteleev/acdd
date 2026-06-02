@@ -5,6 +5,7 @@
 #include <linux/slab.h>
 #include <crypto/hash.h>
 #include <crypto/md5.h>
+#include <crypto/sha2.h>
 
 #include "func.h"
 
@@ -27,7 +28,7 @@ static size_t get_buf_len(const  size_t in_len) {
 		case FUNC_TO_MD5:
 			return MD5_DIGEST_SIZE;		// 16 - binary 32 - hex
 		case FUNC_TO_SHA256:
-			return 32;		// 32 - binary 64 - hex
+			return SHA256_DIGEST_SIZE;	// 32 - binary 64 - hex
 		case FUNC_ENCRYPT_AES:
 			return ((in_len + 15) / 16) *16;
 		case FUNC_DECRYPT_AES:
@@ -36,8 +37,18 @@ static size_t get_buf_len(const  size_t in_len) {
 	return 0;
 }
 
-static int calc_md5(const void * in, const  size_t in_len, void * out) {
-	struct crypto_shash * alg = crypto_alloc_shash("md5", 0, 0);
+static int calc_hash(const void * in, const  size_t in_len, void * out) {
+	struct crypto_shash * alg;
+	switch (g_func) {
+		default:
+			return -EINVAL;
+		case FUNC_TO_MD5:
+			alg = crypto_alloc_shash("md5", 0, 0);
+			break;
+		case FUNC_TO_SHA256:
+			alg = crypto_alloc_shash("sha256", 0, 0);
+			break;
+	}
 	if (IS_ERR(alg)) {
 		pr_warn("crypto_alloc_shash(md5) failed");
 		return(PTR_ERR(alg));
@@ -84,13 +95,13 @@ int convert(const void * in, const  size_t in_len, void ** out, size_t * out_len
 			memcpy(buf, in, in_len);
 			break;
 		case FUNC_TO_MD5:
-			res = calc_md5(in, in_len, buf);
+		case FUNC_TO_SHA256:
+			res = calc_hash(in, in_len, buf);
 			break;
 		case FUNC_TO_HEX:
 		case FUNC_FROM_HEX:
 		case FUNC_TO_BASE64:
 		case FUNC_FROM_BASE64:
-		case FUNC_TO_SHA256:
 		case FUNC_ENCRYPT_AES:
 		case FUNC_DECRYPT_AES:
 			res = -EPERM;

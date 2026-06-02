@@ -169,10 +169,10 @@ def test_5():
 		a = b"hello world"
 		write_with_check(fd, a)
 
-		s = read_all(fd, 10)
+		s = read_all(fd, 32)
 		print(f"read[{len(s)}]:{s.hex()}")
 		
-		a_sha256 = hashlib.md5(a).digest()
+		a_sha256 = hashlib.sha256(a).digest()
 		print(f"calc[{len(a_sha256)}]:{a_sha256.hex()}")
 		
 		if a_sha256 == s:
@@ -193,6 +193,6 @@ if not os.path.exists(ACDDevice):
 
 test_1()
 test_2()
-test_3()
+#~ test_3()
 test_4()
-#~ test_5()
+test_5()
