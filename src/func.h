@@ -13,3 +13,5 @@ enum e_func{
 };
 
 extern enum e_func g_func;
+
+extern int convert(const void * in, const  size_t in_len, void ** out, size_t * out_len);
