@@ -38,7 +38,16 @@ static size_t get_buf_len(const  size_t in_len) {
 
 static int calc_md5(const void * in, const  size_t in_len, void * out) {
 	struct crypto_shash * alg = crypto_alloc_shash("md5", 0, 0);
+	if (IS_ERR(alg)) {
+		pr_warn("crypto_alloc_shash(md5) failed");
+		return(PTR_ERR(alg));
+	}
 	struct shash_desc * desc = kmalloc(sizeof(struct shash_desc) + crypto_shash_descsize(alg), GFP_KERNEL);
+	if (desc == NULL) {
+		crypto_free_shash(alg);
+		return -ENOMEM;
+	}
+		
 	desc->tfm = alg;
 	
 	crypto_shash_init(desc);
