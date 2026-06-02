@@ -68,6 +68,16 @@ ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t 
 		mutex_lock(&fctx->mutex);
 
 		size_t bytes_to_read = fctx->out_size - fctx->chars_tx;
+		
+		if (bytes_to_read == 0) {
+			kfree(fctx->out);
+			fctx->out = NULL;
+			fctx->out_size = 0;
+			
+			mutex_unlock(&fctx->mutex);
+			return 0;
+		}
+		
 		unsigned long n = (bytes_to_read <= length) ? bytes_to_read : length;
 		if (copy_to_user(buffer, fctx->in + fctx->chars_tx, n) != 0) {
 			pr_warn("copy_to_user() failed\n");
@@ -75,7 +85,6 @@ ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t 
 			return -EFAULT;
 		}
 		fctx->chars_tx += n;
-
 		if (fctx->chars_tx >= fctx->out_size) {
 			kfree(fctx->out);
 			fctx->out = NULL;
@@ -98,14 +107,21 @@ ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t 
 		}
 		
 		fctx->chars_rx = 0;		// reset fctx->in
+		fctx->chars_tx = 0;
 		
 		unsigned long n = (fctx->out_size <= length) ? fctx->out_size : length;
-		if (copy_to_user(buffer, fctx->in + fctx->chars_tx, n) != 0) {
+		
+		if (copy_to_user(buffer, fctx->out + fctx->chars_tx, n) != 0) {
 			pr_warn("copy_to_user() failed\n");
 			mutex_unlock(&fctx->mutex);
 			return -EFAULT;
 		}
 		fctx->chars_tx += n;
+		if (fctx->chars_tx >= fctx->out_size) {
+			kfree(fctx->out);
+			fctx->out = NULL;
+			fctx->out_size = 0;
+		}
 
 		mutex_unlock(&fctx->mutex);
 		return n;
@@ -119,14 +135,14 @@ ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, 
 
 	struct file_ctx * fctx = (struct file_ctx *)fp->private_data;
 	
-	pr_debug("chars_rx=%zd\n", fctx->chars_rx);
+	//~ pr_debug("chars_rx=%zd\n", fctx->chars_rx);
 	
 	mutex_lock(&fctx->mutex);
 	
 	size_t buf_free = g_buf_size - fctx->chars_rx;
 	ssize_t n = (length < buf_free) ? length : buf_free;
 
-	pr_debug("buf_free=%zu n=%ld\n", buf_free, n);
+	//~ pr_debug("buf_free=%zu n=%ld\n", buf_free, n);
 	
 	if (copy_from_user(fctx->in + fctx->chars_rx, buffer, n) != 0) {
 		pr_warn("copy_from_user() failed\n");
@@ -134,7 +150,7 @@ ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, 
 	}
 	fctx->chars_rx += n;
 
-	pr_debug("chars_rx=%zd\n", fctx->chars_rx);
+	//~ pr_debug("chars_rx=%zd\n", fctx->chars_rx);
 
 	mutex_unlock(&fctx->mutex);
 
