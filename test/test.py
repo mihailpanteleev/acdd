@@ -153,6 +153,37 @@ def test_4():
 		os.close(fd)
 
 
+def test_5():	
+	print("Test 5: text-to-sha256")
+	with open("/sys/module/acdd/parameters/func", "w") as func:
+		func.write("6")
+		func.flush()
+	with open("/sys/module/acdd/parameters/func", "r") as func:
+		func_txt = func.read()
+		if func_txt != "6 (to_SHA256)":
+			print(f"test_5 failed: {func_txt}")
+			return
+		
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
+		a = b"hello world"
+		write_with_check(fd, a)
+
+		s = read_all(fd, 10)
+		print(f"read[{len(s)}]:{s.hex()}")
+		
+		a_sha256 = hashlib.md5(a).digest()
+		print(f"calc[{len(a_sha256)}]:{a_sha256.hex()}")
+		
+		if a_sha256 == s:
+			print("Test 5: passed")
+		else:
+			print("Test 5: failed")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
 
 
 ACDDevice = "/dev/acdd"
@@ -164,3 +195,4 @@ test_1()
 test_2()
 test_3()
 test_4()
+#~ test_5()
