@@ -8,4 +8,4 @@ extern ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, 
 extern ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, loff_t *offset);
 extern long acdd_ioctl(struct file * fp, unsigned int ioc, unsigned long arg);
 
-extern size_t g_buf_size;
+extern size_t buf_size;

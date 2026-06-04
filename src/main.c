@@ -38,11 +38,20 @@ static struct acdd_ctx ctx = {
 	}
 };
 
-
+module_param(buf_size, ulong, S_IRUGO);
 
 static int __init acdd_init(void) 
 {
 	pr_debug("%s\n", __FUNCTION__);
+	
+	if (buf_size < 256) {
+		pr_warn("ERROR buf_size < 256\n");
+		return -EINVAL;
+	}
+	if (buf_size > 65535) {
+		pr_warn("ERROR buf_size > 65535\n");
+		return -EINVAL;
+	}
 
 	int res;
 	

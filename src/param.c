@@ -88,12 +88,3 @@ static int reset(const char *val, const struct kernel_param *kp)
 static const struct kernel_param_ops reset_param_ops = { .set = reset };
 module_param_cb(reset, &reset_param_ops, NULL, S_IWUSR | S_IWGRP);
 MODULE_PARM_DESC(reset, "write 1 to reset parameters");
-
-static int get_buf_size(char *buffer, const struct kernel_param *kp)
-{
-	return scnprintf( buffer, PAGE_SIZE, "%zu", g_buf_size );
-}
-static const struct kernel_param_ops buf_size_param_ops = { .get = get_buf_size };
-module_param_cb(buf_size, &buf_size_param_ops, NULL, S_IRUSR | S_IRGRP |S_IROTH);
-MODULE_PARM_DESC(buf_size, "write 1 to reset parameters");
-

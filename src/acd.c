@@ -8,7 +8,7 @@
 
 #include "func.h"
 
-size_t g_buf_size = 1024;
+size_t buf_size  = 1024;
 
 
 struct file_ctx {
@@ -31,9 +31,9 @@ int acdd_open(struct inode * inode, struct file * fp) {
 	
 	memset(fctx , 0, sizeof(struct file_ctx));
 
-	fctx->in = kmalloc(g_buf_size, GFP_KERNEL);
+	fctx->in = kmalloc(buf_size, GFP_KERNEL);
 	if (fctx->in == NULL) {
-		pr_warn("kmalloc(%lu) failed\n", g_buf_size);
+		pr_warn("kmalloc(%lu) failed\n", buf_size);
 		kfree(fctx);
 		return -ENOMEM;
 	}
@@ -136,7 +136,7 @@ ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, 
 	
 	mutex_lock(&fctx->mutex);
 	
-	size_t buf_free = g_buf_size - fctx->chars_rx;
+	size_t buf_free = buf_size - fctx->chars_rx;
 	ssize_t n = (length < buf_free) ? length : buf_free;
 
 	if (copy_from_user(fctx->in + fctx->chars_rx, buffer, n) != 0) {
