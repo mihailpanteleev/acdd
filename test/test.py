@@ -122,7 +122,7 @@ def test_4():
 		a = b"hello world"
 		write_with_check(fd, a)
 
-		s = read_all(fd, 4096)
+		s = read_all(fd, 16)
 		print(f"read[{len(s)}]:{s.hex()}")
 		
 		a_md5 = hashlib.md5(a).digest()
@@ -136,7 +136,7 @@ def test_4():
 		a = b"the world is mine!"
 		write_with_check(fd, a)
 
-		s = read_all(fd, 256)
+		s = read_all(fd, 8)
 		print(f"read[{len(s)}]:{s.hex()}")
 		
 		a_md5 = hashlib.md5(a).digest()
@@ -169,7 +169,7 @@ def test_5():
 		a = b"hello world"
 		write_with_check(fd, a)
 
-		s = read_all(fd, 32)
+		s = read_all(fd, 8)
 		print(f"read[{len(s)}]:{s.hex()}")
 		
 		a_sha256 = hashlib.sha256(a).digest()
