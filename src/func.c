@@ -6,6 +6,7 @@
 #include <crypto/hash.h>
 #include <crypto/md5.h>
 #include <crypto/sha2.h>
+#include <linux/base64.h>
 
 #include "func.h"
 
@@ -113,11 +114,14 @@ int convert(const void * in, const  size_t in_len, void ** out, size_t * out_len
 		case FUNC_TO_HEX:
 			res = to_hex(in, in_len, buf);
 			break;
-		case FUNC_FROM_HEX:
 		case FUNC_TO_BASE64:
+			len = base64_encode(in, in_len, buf);
+			break;
+		case FUNC_FROM_HEX:
 		case FUNC_FROM_BASE64:
 		case FUNC_ENCRYPT_AES:
 		case FUNC_DECRYPT_AES:
+			pr_warn("not implemented yet");
 			res = -EPERM;
 	}
 	if (res != 0) {

@@ -1,9 +1,8 @@
 #! /usr/bin/python3
 import os
-import datetime
-import time
 import hashlib
 import fcntl
+import base64
 
 
 FUNC_ECHO = 0
@@ -96,7 +95,7 @@ def test_2():
 
 def test_4():	
 	TEST = "Test 4"
-	print(f"{TEST}: text-to-md5")
+	print(f"{TEST}: to md5")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
 
@@ -131,7 +130,7 @@ def test_4():
 
 def test_5():	
 	TEST = "Test 5"
-	print(f"{TEST}: text-to-sha256")
+	print(f"{TEST}: to sha256")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
 
@@ -199,6 +198,41 @@ def test_6():
 		os.close(fd)
 
 
+def test_7():	
+	TEST = "Test 7"
+	print(f"{TEST}: to base64")
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_BASE64) != 0:
+			print("ioctl() FAILED")
+			return
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			if func_txt != "3 (to_base64)":
+				print(f"{TEST} FAILED: {func_txt}")
+				return
+		
+		a = b"hello world"
+		write_with_check(fd, a)
+
+		s = read_all(fd, 32)
+		print(f"read[{len(s)}]:{s}")
+		
+		a_b64 = base64.b64encode(a)
+		print(f"calc[{len(a_b64)}]:{a_b64}")
+		
+		if a_b64 == s:
+			print(f"{TEST}: passed")
+		else:
+			print(f"{TEST}: FAILED")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
+
+
 with open(PARAM_RESET, "w") as func:
 	func.write("1")
 
@@ -207,3 +241,4 @@ test_2()
 test_4()
 test_5()
 test_6()
+test_7()
