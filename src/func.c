@@ -23,9 +23,9 @@ static size_t get_buf_len(const  size_t in_len) {
 		case FUNC_FROM_HEX:
 			return in_len / 2;
 		case FUNC_TO_BASE64:
-			return (in_len + 2) / 3 * 4;
+			return (in_len + 2) * 4 / 3;
 		case FUNC_FROM_BASE64:
-			return in_len / 4 * 3;
+			return in_len * 3 / 4;
 		case FUNC_TO_MD5:
 			return MD5_DIGEST_SIZE;		// 16 - binary 32 - hex
 		case FUNC_TO_SHA256:
@@ -117,8 +117,16 @@ int convert(const void * in, const  size_t in_len, void ** out, size_t * out_len
 		case FUNC_TO_BASE64:
 			len = base64_encode(in, in_len, buf);
 			break;
+		case FUNC_FROM_BASE64: {
+				int res_fb64 = base64_decode(in, in_len, buf);
+				if (res_fb64 < 0) {
+					res = -EINVAL;
+					break;
+				}
+				len = res_fb64;
+				break;
+			}
 		case FUNC_FROM_HEX:
-		case FUNC_FROM_BASE64:
 		case FUNC_ENCRYPT_AES:
 		case FUNC_DECRYPT_AES:
 			pr_warn("not implemented yet");

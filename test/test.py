@@ -233,6 +233,41 @@ def test_7():
 		os.close(fd)
 
 
+def test_8():	
+	TEST = "Test 8"
+	print(f"{TEST}: from base64")
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_FROM_BASE64) != 0:
+			print("ioctl() FAILED")
+			return
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			if func_txt != "4 (from_base64)":
+				print(f"{TEST} FAILED: {func_txt}")
+				return
+		
+		a = b"hello world"
+		a_b64 = base64.b64encode(a)
+
+		write_with_check(fd, a_b64)
+
+		s = read_all(fd, 32)
+		print(f"read[{len(s)}]:{s}")
+		print(f"calc[{len(a)}]:{a}")
+		
+		if a== s:
+			print(f"{TEST}: passed")
+		else:
+			print(f"{TEST}: FAILED")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
+
+
 with open(PARAM_RESET, "w") as func:
 	func.write("1")
 
@@ -242,3 +277,4 @@ test_4()
 test_5()
 test_6()
 test_7()
+test_8()
