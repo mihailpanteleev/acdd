@@ -7,6 +7,7 @@
 #include <crypto/md5.h>
 #include <crypto/sha2.h>
 #include <linux/base64.h>
+#include <linux/ctype.h>
 
 #include "func.h"
 
@@ -38,6 +39,31 @@ static size_t get_buf_len(const  size_t in_len) {
 	return 0;
 }
 
+static int hex_to_int(char ch) {
+	if ((ch >= '0') && (ch <= '9'))
+		return ch - '0';
+	ch = tolower(ch);
+	if ((ch >= 'a') && (ch <= 'f'))
+		return ch - 'a' + 10;
+	return -1;
+}
+
+static int from_hex(const char * in, const  size_t in_len, char * out) {
+	if ((in_len & 1) == 1)
+		return -EINVAL;
+	size_t cnt = in_len;
+	while (cnt > 0) {
+		int hi = hex_to_int(*in++);
+		int lo = hex_to_int(*in++);
+		if ((hi <0) || (lo<0))
+			return -EINVAL;
+		
+		*out++ = (hi << 4) | lo;
+		cnt -= 2;
+	}
+	return 0;
+}
+	
 static int to_hex(const void * in, const  size_t in_len, void * out) {
 	const char hex_chars[] = "0123456789abcdef";
 	const char * in_char = (const char *)in;
@@ -127,6 +153,8 @@ int convert(const void * in, const  size_t in_len, void ** out, size_t * out_len
 				break;
 			}
 		case FUNC_FROM_HEX:
+			res = from_hex(in, in_len, buf);
+			break;
 		case FUNC_ENCRYPT_AES:
 		case FUNC_DECRYPT_AES:
 			pr_warn("not implemented yet");

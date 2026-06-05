@@ -268,6 +268,43 @@ def test_8():
 		os.close(fd)
 
 
+def test_9():	
+	TEST = "Test 9"
+	print(f"{TEST}: from hex")
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_FROM_HEX) != 0:
+			print("ioctl() FAILED")
+			return
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			if func_txt != "2 (from_hex)":
+				print(f"{TEST} FAILED: {func_txt}")
+				return
+		
+		a = b"hello world"
+		a_hex= a.hex()
+		
+		print(a_hex)
+
+		write_with_check(fd, a_hex.encode('ascii'))
+
+		s = read_all(fd, 32)
+		print(f"read[{len(s)}]:{s}")
+		print(f"calc[{len(a)}]:{a}")
+		
+		if a== s:
+			print(f"{TEST}: passed")
+		else:
+			print(f"{TEST}: FAILED")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
+
+
 with open(PARAM_RESET, "w") as func:
 	func.write("1")
 
@@ -278,3 +315,4 @@ test_5()
 test_6()
 test_7()
 test_8()
+test_9()
