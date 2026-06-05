@@ -36,6 +36,7 @@ static int reset_cb(const char *val, const struct kernel_param *kp)
 		return -EINVAL;
 	}
 	
+	//~ pr_debug("value=%d\n", value);
 	if (value != 1)
 		return 0;	// reset != 1 => no need to reset
 

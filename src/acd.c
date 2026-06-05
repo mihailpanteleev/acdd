@@ -7,9 +7,8 @@
 #include <linux/mutex.h>
 
 #include "func.h"
+#include "ioctl.h"
 
-#define ACDD_MAGIC 'a'
-#define ACDD_SET_FUNC _IOW(ACDD_MAGIC, 0, int)
 
 size_t buf_size  = 1024;
 

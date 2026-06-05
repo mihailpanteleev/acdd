@@ -6,6 +6,28 @@ import hashlib
 import fcntl
 
 
+FUNC_ECHO = 0
+FUNC_TO_HEX = 1
+FUNC_FROM_HEX = 2
+FUNC_TO_BASE64 = 3
+FUNC_FROM_BASE64 = 4
+FUNC_TO_MD5 = 5
+FUNC_TO_SHA256 = 6
+FUNC_ENCRYPT_AES = 7
+FUNC_DECRYPT_AES = 8
+
+ACDD_SET_FUNC = 1074028800
+
+ACDDevice = "/dev/acdd"
+PARAM_FUNC = "/sys/module/acdd/parameters/func"
+PARAM_RESET = "/sys/module/acdd/parameters/reset"
+
+
+if not os.path.exists(ACDDevice):
+	print(ACDDevice, "not exist")
+	exit(1)
+
+
 def write_with_check(fd, a):
 	written = os.write(fd, a)
 	if written != len(a):
@@ -34,7 +56,7 @@ def test_1():
 		if a == s:
 			print("Test 1a: passed")
 		else:
-			print("Test 1a: failed")
+			print("Test 1a: FAILED")
 
 		a = b"123"*42
 		write_with_check(fd, a)
@@ -44,7 +66,7 @@ def test_1():
 		if a == s:
 			print("Test 1b: passed")
 		else:
-			print("Test 1b: failed")
+			print("Test 1b: FAILED")
 
 	except FileNotFoundError as e:
 		print(e.strerror)
@@ -65,24 +87,25 @@ def test_2():
 		if (a[0] + a[1] + a[2]) == s:
 			print("Test 2: passed")
 		else:
-			print("Test 2: failed")
+			print("Test 2: FAILED")
 	finally:
 		os.close(fd)
 
 
 def test_4():	
 	print("Test 4: text-to-md5")
-	with open("/sys/module/acdd/parameters/func", "w") as func:
-		func.write("5")
-		func.flush()
-	with open("/sys/module/acdd/parameters/func", "r") as func:
-		func_txt = func.read()
-		if func_txt != "5 (to_md5)":
-			print(f"test_4 failed: {func_txt}")
-			return
-		
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_MD5) != 0:
+			print("ioctl() FAILED")
+			return
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			if func_txt != "5 (to_md5)":
+				print(f"test_4 FAILED: {func_txt}")
+				return
+
 		a = b"hello world"
 		write_with_check(fd, a)
 
@@ -95,7 +118,7 @@ def test_4():
 		if a_md5 == s:
 			print("Test 4: passed")
 		else:
-			print("Test 4: failed")
+			print("Test 4: FAILED")
 
 		a = b"the world is mine!"
 		write_with_check(fd, a)
@@ -109,7 +132,7 @@ def test_4():
 		if a_md5 == s:
 			print("Test 4: passed")
 		else:
-			print("Test 4: failed")
+			print("Test 4: FAILED")
 
 	except FileNotFoundError as e:
 		print(e.strerror)
@@ -119,17 +142,18 @@ def test_4():
 
 def test_5():	
 	print("Test 5: text-to-sha256")
-	with open("/sys/module/acdd/parameters/func", "w") as func:
-		func.write("6")
-		func.flush()
-	with open("/sys/module/acdd/parameters/func", "r") as func:
-		func_txt = func.read()
-		if func_txt != "6 (to_SHA256)":
-			print(f"test_5 failed: {func_txt}")
-			return
-		
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_SHA256) != 0:
+			print("ioctl() FAILED")
+			return
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			if func_txt != "6 (to_SHA256)":
+				print(f"test_5 FAILED: {func_txt}")
+				return
+		
 		a = b"hello world"
 		write_with_check(fd, a)
 
@@ -142,7 +166,7 @@ def test_5():
 		if a_sha256 == s:
 			print("Test 5: passed")
 		else:
-			print("Test 5: failed")
+			print("Test 5: FAILED")
 
 	except FileNotFoundError as e:
 		print(e.strerror)
@@ -154,8 +178,14 @@ def test_6():
 	print("Test 6: ioctl")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
-		res = fcntl.fcntl(fd, 10, 0)
-		print(res)
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_MD5) != 0:
+			print("ioctl() FAILED")
+			return
+		
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			print(func_txt)
+
 
 	except FileNotFoundError as e:
 		print(e.strerror)
@@ -165,13 +195,11 @@ def test_6():
 		os.close(fd)
 
 
-ACDDevice = "/dev/acdd"
-if not os.path.exists(ACDDevice):
-	print(ACDDevice, "not exist")
-	exit(1)
+with open(PARAM_RESET, "w") as func:
+	func.write("1")
 
-#~ test_1()
-#~ test_2()
-#~ test_4()
-#~ test_5()
+test_1()
+test_2()
+test_4()
+test_5()
 test_6()

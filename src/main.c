@@ -1,5 +1,6 @@
 #define pr_fmt(fmt) KBUILD_MODNAME ": main: " fmt
 #define DEBUG
+#define DEVICE_NAME "acdd"
 
 #include <linux/module.h>
 #include <linux/init.h>
@@ -9,6 +10,7 @@
 #include <linux/device.h>
 
 #include "acd.h"
+#include "ioctl.h"
 
 
 MODULE_LICENSE("GPL");
@@ -16,8 +18,6 @@ MODULE_AUTHOR("M.Panteleev");
 MODULE_DESCRIPTION("OTUS course Linux kernel development: final work - character device driver");
 MODULE_VERSION("0.0.1");
 
-
-#define DEVICE_NAME "acdd"
 
 struct acdd_ctx {
 	dev_t dev;
@@ -85,7 +85,8 @@ static int __init acdd_init(void)
 		goto failed_device_create;
 	}
 	
-	pr_debug("%s created\n", DEVICE_NAME);
+	//~ pr_debug("%s created\n", DEVICE_NAME);
+	pr_debug("ACDD_SET_FUNC=%lu\n", ACDD_SET_FUNC);
 	
 	return 0;
 
