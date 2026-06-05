@@ -31,10 +31,10 @@ static struct acdd_ctx ctx = {
 	.fops = {
 		.owner = THIS_MODULE,
 		.open = acdd_open,
+		.release = acdd_release,
 		.read = acdd_read,
 		.write = acdd_write,
-		.unlocked_ioctl = acdd_ioctl,
-		.release = acdd_release
+		.unlocked_ioctl = acdd_ioctl
 	}
 };
 

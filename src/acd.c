@@ -8,8 +8,56 @@
 
 #include "func.h"
 
+#define ACDD_MAGIC 'a'
+#define ACDD_SET_FUNC _IOW(ACDD_MAGIC, 0, int)
+
 size_t buf_size  = 1024;
 
+
+const char * func_to_str(unsigned int val) {
+	switch (val) {
+		case FUNC_ECHO:
+			return "echo";
+		case FUNC_TO_HEX:
+			return "to_hex";
+		case FUNC_FROM_HEX:
+			return "from_hex";
+		case FUNC_TO_BASE64:
+			return "to_base64";
+		case FUNC_FROM_BASE64:
+			return "from_base64";
+		case FUNC_TO_MD5:
+			return "to_md5";
+		case FUNC_TO_SHA256:
+			return "to_SHA256";
+		case FUNC_ENCRYPT_AES:
+			return "encrypt_AES";
+		case FUNC_DECRYPT_AES:
+			return "decrypt_AES";
+	}
+	return "";
+}
+
+
+
+int set_func(unsigned int func_nr) {
+	switch (func_nr) {
+		case FUNC_ECHO:			
+		case FUNC_TO_HEX:
+		case FUNC_FROM_HEX:
+		case FUNC_TO_BASE64:
+		case FUNC_FROM_BASE64:
+		case FUNC_TO_MD5:
+		case FUNC_TO_SHA256:
+		case FUNC_ENCRYPT_AES:
+		case FUNC_DECRYPT_AES:
+			g_func = func_nr;
+			pr_debug("func=%d (%s)\n", g_func, func_to_str(g_func));
+			return 0;
+	}
+	pr_warn("unknown func value: %u\n", func_nr);
+	return -EINVAL;
+}
 
 struct file_ctx {
 	ssize_t chars_tx;
@@ -150,11 +198,17 @@ ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, 
 }
 
 
-long acdd_ioctl(struct file * fp, unsigned int ioc, unsigned long arg) {
-	pr_debug("ioctl( fp: %p ioc %u arg %lu)\n", fp, ioc, arg);
+
+long acdd_ioctl(struct file * fp, unsigned int cmd, unsigned long arg) {
+	pr_debug("ioctl( fp: %p cmd %u arg %lu)\n", fp, cmd, arg);
 	if (fp->private_data == NULL)
 		return -EFAULT;
 	
+	switch (cmd) {
+		case ACDD_SET_FUNC:
+			return set_func(arg);
+	}
+
 	return 0;
 }
 
