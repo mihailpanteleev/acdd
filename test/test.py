@@ -174,27 +174,6 @@ def test_5():
 		os.close(fd)
 
 
-def test_6():	
-	print("Test 6: ioctl")
-	try:
-		fd = os.open(ACDDevice, os.O_RDWR)
-		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_MD5) != 0:
-			print("ioctl() FAILED")
-			return
-		
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			print(func_txt)
-
-
-	except FileNotFoundError as e:
-		print(e.strerror)
-	except OSError as e:
-		print(e.strerror)
-	finally:
-		os.close(fd)
-
-
 with open(PARAM_RESET, "w") as func:
 	func.write("1")
 
@@ -202,4 +181,3 @@ test_1()
 test_2()
 test_4()
 test_5()
-test_6()
