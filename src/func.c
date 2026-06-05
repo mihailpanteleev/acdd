@@ -37,6 +37,18 @@ static size_t get_buf_len(const  size_t in_len) {
 	return 0;
 }
 
+static int to_hex(const void * in, const  size_t in_len, void * out) {
+	const char hex_chars[] = "0123456789abcdef";
+	const char * in_char = (const char *)in;
+	char * p = (char * )out;
+	for (size_t i=0; i<in_len; i++) {
+		*p++ = hex_chars[ in_char[i] >> 4];	// MSbits
+		//~ pr_debug(hex_chars[ in_char[i] >> 4]);
+		*p++ = hex_chars[ in_char[i] & 0x0F ];		// LSbits
+	}
+	return 0;
+}
+
 static int calc_hash(const void * in, const  size_t in_len, void * out) {
 	struct crypto_shash * alg;
 	switch (g_func) {
@@ -99,6 +111,8 @@ int convert(const void * in, const  size_t in_len, void ** out, size_t * out_len
 			res = calc_hash(in, in_len, buf);
 			break;
 		case FUNC_TO_HEX:
+			res = to_hex(in, in_len, buf);
+			break;
 		case FUNC_FROM_HEX:
 		case FUNC_TO_BASE64:
 		case FUNC_FROM_BASE64:

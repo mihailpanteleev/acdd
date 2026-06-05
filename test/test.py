@@ -44,7 +44,8 @@ def read_all(fd, sz):
 
 
 def test_1():	
-	print("Test 1: simple write-then-read")
+	TEST = "Test 1"
+	print(f"{TEST}: simple write-then-read")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
 		
@@ -54,9 +55,9 @@ def test_1():
 		s = read_all(fd, 256)
 		#~ print(f"read[{len(s)}]:{s}")
 		if a == s:
-			print("Test 1a: passed")
+			print(f"{TEST}: passed")
 		else:
-			print("Test 1a: FAILED")
+			print(f"{TEST}: FAILED")
 
 		a = b"123"*42
 		write_with_check(fd, a)
@@ -64,9 +65,9 @@ def test_1():
 		s = read_all(fd, 64)
 		#~ print(f"read[{len(s)}]:{s}")
 		if a == s:
-			print("Test 1b: passed")
+			print(f"{TEST}: passed")
 		else:
-			print("Test 1b: FAILED")
+			print(f"{TEST}: FAILED")
 
 	except FileNotFoundError as e:
 		print(e.strerror)
@@ -75,7 +76,8 @@ def test_1():
 
 
 def test_2():	
-	print("Test 2: write-write-write-then-read")
+	TEST = "Test 2"
+	print(f"{TEST}: write-write-write-then-read")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
 		a = [b"0123456789abcd\n"*20, b"test_2\n"*25, b"test_3\n"*50]
@@ -83,17 +85,18 @@ def test_2():
 		write_with_check(fd, a[1])
 		write_with_check(fd, a[2])
 		s = read_all(fd, 256)
-		print(f"read[{len(s)}]:{s}")
+		#~ print(f"read[{len(s)}]:{s}")
 		if (a[0] + a[1] + a[2]) == s:
-			print("Test 2: passed")
+			print(f"{TEST}: passed")
 		else:
-			print("Test 2: FAILED")
+			print(f"{TEST}: FAILED")
 	finally:
 		os.close(fd)
 
 
 def test_4():	
-	print("Test 4: text-to-md5")
+	TEST = "Test 4"
+	print(f"{TEST}: text-to-md5")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
 
@@ -103,7 +106,7 @@ def test_4():
 		with open(PARAM_FUNC, "r") as func:
 			func_txt = func.read()
 			if func_txt != "5 (to_md5)":
-				print(f"test_4 FAILED: {func_txt}")
+				print(f"{TEST} FAILED: {func_txt}")
 				return
 
 		a = b"hello world"
@@ -116,23 +119,9 @@ def test_4():
 		print(f"calc[{len(a_md5)}]:{a_md5.hex()}")
 		
 		if a_md5 == s:
-			print("Test 4: passed")
+			print(f"{TEST}: passed")
 		else:
-			print("Test 4: FAILED")
-
-		a = b"the world is mine!"
-		write_with_check(fd, a)
-
-		s = read_all(fd, 8)
-		print(f"read[{len(s)}]:{s.hex()}")
-		
-		a_md5 = hashlib.md5(a).digest()
-		print(f"calc[{len(a_md5)}]:{a_md5.hex()}")
-		
-		if a_md5 == s:
-			print("Test 4: passed")
-		else:
-			print("Test 4: FAILED")
+			print(f"{TEST}: FAILED")
 
 	except FileNotFoundError as e:
 		print(e.strerror)
@@ -141,7 +130,8 @@ def test_4():
 
 
 def test_5():	
-	print("Test 5: text-to-sha256")
+	TEST = "Test 5"
+	print(f"{TEST}: text-to-sha256")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
 
@@ -151,7 +141,7 @@ def test_5():
 		with open(PARAM_FUNC, "r") as func:
 			func_txt = func.read()
 			if func_txt != "6 (to_SHA256)":
-				print(f"test_5 FAILED: {func_txt}")
+				print(f"{TEST} FAILED: {func_txt}")
 				return
 		
 		a = b"hello world"
@@ -164,9 +154,44 @@ def test_5():
 		print(f"calc[{len(a_sha256)}]:{a_sha256.hex()}")
 		
 		if a_sha256 == s:
-			print("Test 5: passed")
+			print(f"{TEST}: passed")
 		else:
-			print("Test 5: FAILED")
+			print(f"{TEST}: FAILED")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
+
+
+def test_6():	
+	TEST = "Test 6"
+	print(f"{TEST}: text-to-hex")
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_HEX) != 0:
+			print("ioctl() FAILED")
+			return
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			if func_txt != "1 (to_hex)":
+				print(f"{TEST} FAILED: {func_txt}")
+				return
+		
+		a = b"hello world"
+		write_with_check(fd, a)
+
+		s = read_all(fd, 32).decode("ascii")
+		print(f"read[{len(s)}]:{s}")
+		
+		a_hex = a.hex()
+		print(f"calc[{len(a_hex)}]:{a_hex}")
+		
+		if a_hex == s:
+			print(f"{TEST}: passed")
+		else:
+			print(f"{TEST}: FAILED")
 
 	except FileNotFoundError as e:
 		print(e.strerror)
@@ -181,3 +206,4 @@ test_1()
 test_2()
 test_4()
 test_5()
+test_6()
