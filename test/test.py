@@ -3,7 +3,10 @@ import os
 import hashlib
 import fcntl
 import base64
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
+
+AES_BLOCKSIZE = 16
 
 FUNC_ECHO = 0
 FUNC_TO_HEX = 1
@@ -42,7 +45,7 @@ def read_all(fd, sz):
 	return s
 
 
-def test_1():	
+def test_1_echo():	
 	TEST = "Test 1"
 	print(f"{TEST}: simple write-then-read")
 	try:
@@ -74,12 +77,12 @@ def test_1():
 		os.close(fd)
 
 
-def test_2():	
+def test_2_echo():	
 	TEST = "Test 2"
 	print(f"{TEST}: write-write-write-then-read")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
-		a = [b"0123456789abcd\n"*20, b"test_2\n"*25, b"test_3\n"*50]
+		a = [b"0123456789abcd\n"*20, b"test_2_echo\n"*25, b"test_3\n"*50]
 		write_with_check(fd, a[0])
 		write_with_check(fd, a[1])
 		write_with_check(fd, a[2])
@@ -93,8 +96,8 @@ def test_2():
 		os.close(fd)
 
 
-def test_4():	
-	TEST = "Test 4"
+def test_3_md5():	
+	TEST = "Test 3"
 	print(f"{TEST}: to md5")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
@@ -128,8 +131,8 @@ def test_4():
 		os.close(fd)
 
 
-def test_5():	
-	TEST = "Test 5"
+def test_4_sha256():	
+	TEST = "Test 4"
 	print(f"{TEST}: to sha256")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
@@ -163,8 +166,8 @@ def test_5():
 		os.close(fd)
 
 
-def test_6():	
-	TEST = "Test 6"
+def test_5_to_hex():	
+	TEST = "Test 5"
 	print(f"{TEST}: text-to-hex")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
@@ -198,8 +201,8 @@ def test_6():
 		os.close(fd)
 
 
-def test_7():	
-	TEST = "Test 7"
+def test_6_to_base64():	
+	TEST = "Test 6"
 	print(f"{TEST}: to base64")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
@@ -233,8 +236,8 @@ def test_7():
 		os.close(fd)
 
 
-def test_8():	
-	TEST = "Test 8"
+def test_7_from_base64():	
+	TEST = "Test 7"
 	print(f"{TEST}: from base64")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
@@ -268,8 +271,8 @@ def test_8():
 		os.close(fd)
 
 
-def test_9():	
-	TEST = "Test 9"
+def test_8_from_hex():	
+	TEST = "Test 8"
 	print(f"{TEST}: from hex")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
@@ -286,7 +289,7 @@ def test_9():
 		a = b"hello world"
 		a_hex= a.hex()
 		
-		print(a_hex)
+		#~ print(a_hex)
 
 		write_with_check(fd, a_hex.encode('ascii'))
 
@@ -305,14 +308,175 @@ def test_9():
 		os.close(fd)
 
 
-with open(PARAM_RESET, "w") as func:
-	func.write("1")
+def test_9_encrypt():	
+	TEST = "Test 9"
+	print(f"{TEST}: encrypt AES")
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
 
-test_1()
-test_2()
-test_4()
-test_5()
-test_6()
-test_7()
-test_8()
-test_9()
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_ENCRYPT_AES) != 0:
+			print("ioctl() FAILED")
+			return
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			if func_txt != "7 (encrypt_AES)":
+				print(f"{TEST} FAILED: {func_txt}")
+				return
+				
+		a = b"hello world     "
+
+		write_with_check(fd, a)
+		
+		# ECB requires padding!
+		remainder = len(a) % AES_BLOCKSIZE
+		if remainder != 0:
+			padding = AES_BLOCKSIZE - remainder
+			a += b"\0" * padding
+			print(f"with padding [len(a)]:{a}")
+
+		key = b"0123456789abcdef"
+		IV = b"0" * 16
+		cipher = Cipher(algorithms.AES(key), modes.CBC(IV))
+		#~ cipher = Cipher(algorithms.AES(key), modes.ECB())
+
+		encryptor = cipher.encryptor()
+		a_enc = encryptor.update(a) + encryptor.finalize()
+		print(f"enc [{len(a_enc)}]:{a_enc.hex()}")
+		
+		#~ decryptor = cipher.decryptor()
+		#~ a_dec = decryptor.update(a_enc) + decryptor.finalize()
+		#~ print(a_dec)
+
+
+		s = read_all(fd, 32)
+		print(f"read[{len(s)}]:{s.hex()}")
+		
+		decryptor = cipher.decryptor()
+		s_dec = decryptor.update(s) + decryptor.finalize()
+		print(f"dec [{len(s_dec)}]:{s_dec}")
+
+		print(f"calc[{len(a_enc)}]:{a_enc.hex()}")
+
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_DECRYPT_AES) != 0:
+			print("ioctl() FAILED")
+			return
+
+		write_with_check(fd, s)
+		d = read_all(fd, 32)
+		print(f"read[{len(d)}]:{d}")
+
+		
+		#~ if a_enc == s:
+			#~ print(f"{TEST}: passed")
+		#~ else:
+			#~ print(f"{TEST}: FAILED")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
+
+
+def test_10_decrypt():	
+	TEST = "Test 9"
+	print(f"{TEST}: decrypt AES ECB")
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_DECRYPT_AES) != 0:
+			print("ioctl() FAILED")
+			return
+		with open(PARAM_FUNC, "r") as func:
+			func_txt = func.read()
+			if func_txt != "8 (decrypt_AES)":
+				print(f"{TEST} FAILED: {func_txt}")
+				return
+				
+		a = b"hello world"
+		
+		# ECB requires padding!
+		padding = AES_BLOCKSIZE - (len(a) % AES_BLOCKSIZE)
+		if padding != 0:
+			a += b"\0" * padding
+
+		key = b"0123456789abcdef"
+		cipher = Cipher(algorithms.AES(key), modes.ECB())
+
+		encryptor = cipher.encryptor()
+		a_enc = encryptor.update(a) + encryptor.finalize()
+		print(a_enc.hex())
+		
+		#~ decryptor = cipher.decryptor()
+		#~ a_dec = decryptor.update(a_enc) + decryptor.finalize()
+		#~ print(a_dec)
+
+		write_with_check(fd, a_enc)
+
+		s = read_all(fd, 32)
+		print(f"read[{len(s)}]:{s}")
+		print(f"calc[{len(a)}]:{a}")
+		
+		if a== s:
+			print(f"{TEST}: passed")
+		else:
+			print(f"{TEST}: FAILED")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
+
+def test_11_encrypt_decrypt():	
+	TEST = "Test 11"
+	print(f"{TEST}: encrypt-decrypt AES")
+	try:
+		fd = os.open(ACDDevice, os.O_RDWR)
+
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_ENCRYPT_AES) != 0:
+			print("ioctl() FAILED")
+			return
+				
+		a = b"hello world " * 2
+		print(f"data[{len(a)}]:{a}")
+
+		write_with_check(fd, a)
+		
+		s = read_all(fd, 32)
+		print(f"enc [{len(s)}]:{s.hex()}")
+		
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_DECRYPT_AES) != 0:
+			print("ioctl() FAILED")
+			return
+
+		write_with_check(fd, s)
+		
+		d = read_all(fd, 32)
+		print(f"dec [{len(d)}]:{d}")
+
+		
+		if a in d:			# a can be smaller than d bkz of padding
+			print(f"{TEST}: passed")
+		else:
+			print(f"{TEST}: FAILED")
+
+	except FileNotFoundError as e:
+		print(e.strerror)
+	finally:
+		os.close(fd)
+
+
+with open(PARAM_RESET, "w") as f:
+	f.write("1")
+
+test_1_echo()
+test_2_echo()
+test_3_md5()
+test_4_sha256()
+test_5_to_hex()
+test_6_to_base64()
+test_7_from_base64()
+test_8_from_hex()
+#~ test_9_encrypt()
+#~ test_10_decrypt()
+test_11_encrypt_decrypt()
