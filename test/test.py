@@ -21,8 +21,6 @@ FUNC_DECRYPT_AES = 8
 ACDD_SET_FUNC = 1074028800
 
 ACDDevice = "/dev/acdd"
-PARAM_FUNC = "/sys/module/acdd/parameters/func"
-PARAM_RESET = "/sys/module/acdd/parameters/reset"
 
 
 if not os.path.exists(ACDDevice):
@@ -50,6 +48,10 @@ def test_1_echo():
 	print(f"{TEST}: simple write-then-read")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
+		
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_ECHO) != 0:
+			print("ioctl() FAILED")
+			return
 		
 		a = b"1"*128
 		write_with_check(fd, a)
@@ -82,6 +84,11 @@ def test_2_echo():
 	print(f"{TEST}: write-write-write-then-read")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
+		
+		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_ECHO) != 0:
+			print("ioctl() FAILED")
+			return
+
 		a = [b"0123456789abcd\n"*20, b"test_2_echo\n"*25, b"test_3\n"*50]
 		write_with_check(fd, a[0])
 		write_with_check(fd, a[1])
@@ -105,11 +112,6 @@ def test_3_md5():
 		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_MD5) != 0:
 			print("ioctl() FAILED")
 			return
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			if func_txt != "5 (to_md5)":
-				print(f"{TEST} FAILED: {func_txt}")
-				return
 
 		a = b"hello world"
 		write_with_check(fd, a)
@@ -140,11 +142,6 @@ def test_4_sha256():
 		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_SHA256) != 0:
 			print("ioctl() FAILED")
 			return
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			if func_txt != "6 (to_SHA256)":
-				print(f"{TEST} FAILED: {func_txt}")
-				return
 		
 		a = b"hello world"
 		write_with_check(fd, a)
@@ -175,11 +172,6 @@ def test_5_to_hex():
 		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_HEX) != 0:
 			print("ioctl() FAILED")
 			return
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			if func_txt != "1 (to_hex)":
-				print(f"{TEST} FAILED: {func_txt}")
-				return
 		
 		a = b"hello world"
 		write_with_check(fd, a)
@@ -210,11 +202,6 @@ def test_6_to_base64():
 		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_TO_BASE64) != 0:
 			print("ioctl() FAILED")
 			return
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			if func_txt != "3 (to_base64)":
-				print(f"{TEST} FAILED: {func_txt}")
-				return
 		
 		a = b"hello world"
 		write_with_check(fd, a)
@@ -245,11 +232,6 @@ def test_7_from_base64():
 		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_FROM_BASE64) != 0:
 			print("ioctl() FAILED")
 			return
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			if func_txt != "4 (from_base64)":
-				print(f"{TEST} FAILED: {func_txt}")
-				return
 		
 		a = b"hello world"
 		a_b64 = base64.b64encode(a)
@@ -280,11 +262,6 @@ def test_8_from_hex():
 		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_FROM_HEX) != 0:
 			print("ioctl() FAILED")
 			return
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			if func_txt != "2 (from_hex)":
-				print(f"{TEST} FAILED: {func_txt}")
-				return
 		
 		a = b"hello world"
 		a_hex= a.hex()
@@ -317,12 +294,6 @@ def test_9_encrypt():
 		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_ENCRYPT_AES) != 0:
 			print("ioctl() FAILED")
 			return
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			if func_txt != "7 (encrypt_AES)":
-				print(f"{TEST} FAILED: {func_txt}")
-				return
-				
 		a = b"hello world     "
 
 		write_with_check(fd, a)
@@ -387,11 +358,6 @@ def test_10_decrypt():
 		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_DECRYPT_AES) != 0:
 			print("ioctl() FAILED")
 			return
-		with open(PARAM_FUNC, "r") as func:
-			func_txt = func.read()
-			if func_txt != "8 (decrypt_AES)":
-				print(f"{TEST} FAILED: {func_txt}")
-				return
 				
 		a = b"hello world"
 		
@@ -465,9 +431,6 @@ def test_11_encrypt_decrypt():
 	finally:
 		os.close(fd)
 
-
-with open(PARAM_RESET, "w") as f:
-	f.write("1")
 
 test_1_echo()
 test_2_echo()

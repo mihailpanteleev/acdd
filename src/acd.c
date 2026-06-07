@@ -6,12 +6,23 @@
 #include <linux/slab.h>
 #include <linux/mutex.h>
 
+#include "e_func.h"
 #include "func.h"
 #include "ioctl.h"
 
 
 size_t buf_size  = 1024;
 
+
+struct file_ctx {
+	enum e_func func;
+	ssize_t chars_tx;
+	ssize_t chars_rx;
+	void * in;
+	void * out;
+	size_t out_size;
+	struct mutex mutex;
+};
 
 const char * func_to_str(unsigned int val) {
 	switch (val) {
@@ -39,7 +50,7 @@ const char * func_to_str(unsigned int val) {
 
 
 
-int set_func(unsigned int func_nr) {
+int set_func(struct file_ctx * ctx, unsigned int func_nr) {
 	switch (func_nr) {
 		case FUNC_ECHO:			
 		case FUNC_TO_HEX:
@@ -50,22 +61,13 @@ int set_func(unsigned int func_nr) {
 		case FUNC_TO_SHA256:
 		case FUNC_ENCRYPT_AES:
 		case FUNC_DECRYPT_AES:
-			g_func = func_nr;
-			pr_debug("func=%d (%s)\n", g_func, func_to_str(g_func));
+			ctx->func = func_nr;
+			pr_debug("func=%d (%s)\n", ctx->func, func_to_str(ctx->func));
 			return 0;
 	}
 	pr_warn("unknown func value: %u\n", func_nr);
 	return -EINVAL;
 }
-
-struct file_ctx {
-	ssize_t chars_tx;
-	ssize_t chars_rx;
-	void * in;
-	void * out;
-	size_t out_size;
-	struct mutex mutex;
-};
 
 int acdd_open(struct inode * inode, struct file * fp) {
 	//pr_debug("open( inode: %p fp: %p )\n", inode, fp);
@@ -105,7 +107,7 @@ int acdd_release(struct inode * inode, struct file * fp) {
 
 
 ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t *offset) {
-	pr_debug("read( fp: %p buffer: %p length: %zu offset: %lld )\n", fp, buffer, length, *offset);
+	//~ pr_debug("read( fp: %p buffer: %p length: %zu offset: %lld )\n", fp, buffer, length, *offset);
 	if (fp->private_data == NULL)
 		return -EFAULT;
 	
@@ -146,7 +148,7 @@ ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t 
 		
 		mutex_lock(&fctx->mutex);
 
-		int res = convert(fctx->in, fctx->chars_rx, &fctx->out, &fctx->out_size);
+		int res = convert(fctx->func, fctx->in, fctx->chars_rx, &fctx->out, &fctx->out_size);
 		if (res != 0) {
 			mutex_unlock(&fctx->mutex);
 			return res;
@@ -175,7 +177,7 @@ ssize_t acdd_read(struct file * fp, char __user * buffer, size_t length, loff_t 
 }
 
 ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, loff_t *offset) {
-	pr_debug("write( fp: %p buffer: %p length: %zu offset: %lld )\n", fp, buffer, length, *offset);
+	//~ pr_debug("write( fp: %p buffer: %p length: %zu offset: %lld )\n", fp, buffer, length, *offset);
 	if (fp->private_data == NULL)
 		return -EFAULT;
 
@@ -199,13 +201,13 @@ ssize_t acdd_write(struct file * fp, const char __user * buffer, size_t length, 
 
 
 long acdd_ioctl(struct file * fp, unsigned int cmd, unsigned long arg) {
-	pr_debug("ioctl( fp: %p cmd %u arg %lu)\n", fp, cmd, arg);
+	//~ pr_debug("ioctl( fp: %p cmd %u arg %lu)\n", fp, cmd, arg);
 	if (fp->private_data == NULL)
 		return -EFAULT;
 	
 	switch (cmd) {
 		case ACDD_SET_FUNC:
-			return set_func(arg);
+			return set_func((struct file_ctx *)fp->private_data, arg);
 	}
 
 	return 0;
