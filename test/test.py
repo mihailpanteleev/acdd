@@ -298,7 +298,7 @@ def test_9_encrypt():
 
 		write_with_check(fd, a)
 		
-		# ECB requires padding!
+		# ECB, CBC requires padding!
 		remainder = len(a) % AES_BLOCKSIZE
 		if remainder != 0:
 			padding = AES_BLOCKSIZE - remainder
@@ -307,41 +307,20 @@ def test_9_encrypt():
 
 		key = b"0123456789abcdef"
 		IV = b"0" * 16
-		cipher = Cipher(algorithms.AES(key), modes.CBC(IV))
-		#~ cipher = Cipher(algorithms.AES(key), modes.ECB())
+		#~ cipher = Cipher(algorithms.AES(key), modes.CBC(IV))
+		cipher = Cipher(algorithms.AES(key), modes.ECB())
 
 		encryptor = cipher.encryptor()
 		a_enc = encryptor.update(a) + encryptor.finalize()
-		print(f"enc [{len(a_enc)}]:{a_enc.hex()}")
 		
-		#~ decryptor = cipher.decryptor()
-		#~ a_dec = decryptor.update(a_enc) + decryptor.finalize()
-		#~ print(a_dec)
-
-
 		s = read_all(fd, 32)
 		print(f"read[{len(s)}]:{s.hex()}")
-		
-		decryptor = cipher.decryptor()
-		s_dec = decryptor.update(s) + decryptor.finalize()
-		print(f"dec [{len(s_dec)}]:{s_dec}")
-
 		print(f"calc[{len(a_enc)}]:{a_enc.hex()}")
 
-
-		if fcntl.ioctl(fd, ACDD_SET_FUNC, FUNC_DECRYPT_AES) != 0:
-			print("ioctl() FAILED")
-			return
-
-		write_with_check(fd, s)
-		d = read_all(fd, 32)
-		print(f"read[{len(d)}]:{d}")
-
-		
-		#~ if a_enc == s:
-			#~ print(f"{TEST}: passed")
-		#~ else:
-			#~ print(f"{TEST}: FAILED")
+		if a_enc == s:
+			print(f"{TEST}: passed")
+		else:
+			print(f"{TEST}: FAILED")
 
 	except FileNotFoundError as e:
 		print(e.strerror)
@@ -350,8 +329,8 @@ def test_9_encrypt():
 
 
 def test_10_decrypt():	
-	TEST = "Test 9"
-	print(f"{TEST}: decrypt AES ECB")
+	TEST = "Test 10"
+	print(f"{TEST}: decrypt AES")
 	try:
 		fd = os.open(ACDDevice, os.O_RDWR)
 
@@ -373,10 +352,6 @@ def test_10_decrypt():
 		a_enc = encryptor.update(a) + encryptor.finalize()
 		print(a_enc.hex())
 		
-		#~ decryptor = cipher.decryptor()
-		#~ a_dec = decryptor.update(a_enc) + decryptor.finalize()
-		#~ print(a_dec)
-
 		write_with_check(fd, a_enc)
 
 		s = read_all(fd, 32)
@@ -440,6 +415,6 @@ test_5_to_hex()
 test_6_to_base64()
 test_7_from_base64()
 test_8_from_hex()
-#~ test_9_encrypt()
-#~ test_10_decrypt()
+test_9_encrypt()
+test_10_decrypt()
 test_11_encrypt_decrypt()

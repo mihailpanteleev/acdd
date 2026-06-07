@@ -40,8 +40,8 @@ int encrypt_decrypt(enum e_func func, const void * in, const  size_t in_len, voi
 	int res = 0;
 	struct skcipher_request * req = NULL;
 	char * buf = NULL;
-	//~ struct crypto_skcipher * tfm = crypto_alloc_skcipher("ecb(aes)", 0, 0);
-	struct crypto_skcipher * tfm = crypto_alloc_skcipher("cbc(aes)", 0, 0);
+	struct crypto_skcipher * tfm = crypto_alloc_skcipher("ecb(aes)", 0, 0);
+	//~ struct crypto_skcipher * tfm = crypto_alloc_skcipher("cbc(aes)", 0, 0);
 	if (IS_ERR(tfm)) {
 		pr_warn("crypto_alloc_shash() failed");
 		return(PTR_ERR(tfm));
